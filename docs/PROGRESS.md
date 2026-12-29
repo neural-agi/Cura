@@ -1,3 +1,3 @@
 # CURA progress
 
-Structured model routing, deterministic fallback, FAQ and persisted handover implemented. Offline tool and unit checks passed. Live-model verification awaits provider configuration.
+Responsive patient chat, confirmation cards and session history implemented. Strict offline UI source type checking passed. Browser rendering awaits a full dependency install.
