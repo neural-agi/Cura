@@ -1,6 +1,6 @@
 # CURA progress
 
-The local release candidate passed verification on 29 December 2026. The staging target is 30 December 2026 at 18:00 IST. No staging URL has been deployed.
+The local release candidate and the deployed [CURA staging environment](https://cura-staging-nine.vercel.app) passed verification on 29 December 2026.
 
 | Milestone | Implementation | Verification |
 | --- | --- | --- |
@@ -9,16 +9,32 @@ The local release candidate passed verification on 29 December 2026. The staging
 | M2 · Conversational agent | Deterministic dialogue, model tools, strict argument validation, FAQ, confirmation boundary, fallback and escalation. | The configured provider and model passed the live tool check. Live route-handler conversations verified appointment tools, FAQs and handover. Simulated provider faults passed PostgreSQL-backed regression tests. |
 | M3 · Patient chat | Responsive reception chat, persistent timeline, pending actions, appointment cards and synthetic examples. | Chromium verified the staging notice, mobile booking workflow, reload, reschedule and cancellation. |
 | M4 · Auditability | Secret-gated operator access, support replies, scoped logs, bounded requests, redaction and request validation. | Browser and PostgreSQL checks verified handover, operator logs, separate-session denial, escaped markup, malformed input and the rate limit. |
-| M5 · Release | GitHub Actions checks, staging instructions and acceptance scenarios. | ESLint, full TypeScript, the production build, 11 Vitest tests and all four Playwright tests passed locally. Staging deployment and acceptance remain outstanding. |
-| M6 · Staging deployment | Preflight and rollback procedure prepared for verified application commit `0d8b9e7`. | Blocked on the designated private repository, Vercel authentication and access to a dedicated managed PostgreSQL database. No deployment or deployed acceptance run. |
+| M5 · Release | GitHub Actions checks, staging instructions and acceptance scenarios. | ESLint, full TypeScript, the production build, 11 Vitest tests and four Playwright tests passed locally. The private repository's Verify CURA workflow passed on the application release commit. |
+| M6 · Staging deployment | Private GitHub repository, dedicated Vercel staging project and Neon PostgreSQL. | Complete. The deployed browser suite, live model and appointment checks, handover and authorization checks, concurrency checks and PostgreSQL persistence checks passed. |
 
-## Staging deployment preflight, 29 December 2026
+## Verified staging deployment, 29 December 2026
+
+| Item | Evidence |
+| --- | --- |
+| Serving URL | [https://cura-staging-nine.vercel.app](https://cura-staging-nine.vercel.app), HTTP 200 with the fictional clinic page and synthetic-data notice. |
+| Deployment | `dpl_JATB7C36xgYSmAyNr61jM7FVvCMe`, READY, in the dedicated `neural-agis-projects/cura-staging` project's Production environment. Vercel reported `sin1` and Node.js `26.x`. [Deployment inspector](https://vercel.com/neural-agis-projects/cura-staging/JATB7C36xgYSmAyNr61jM7FVvCMe) |
+| Immutable URL | [cura-staging-mxsm87pn0-neural-agis-projects.vercel.app](https://cura-staging-mxsm87pn0-neural-agis-projects.vercel.app) |
+| Deployed commit | `0d8b9e7a9c4ce6adb66e567460a9ffc129ac2377`. Pushed the verified history to [the private CURA repository](https://github.com/neural-agi/Cura), verified the SHA in a clean clone and deployed that checkout using Vercel CLI. Vercel deployment metadata matched the source SHA. GitHub's Verify CURA workflow passed for that commit. |
+| Database | Neon project `cura-staging`, database `cura_staging`, PostgreSQL 17.12 in Singapore. The direct and pooled endpoints passed TLS 1.3 certificate verification. The supplied dedicated database role was used through the direct endpoint for migration and seeding, and through the pooled endpoint at runtime. One migration applied, exactly three fictional doctors were seeded, and the partial unique appointment-slot index was present. |
+| Credentials | Vercel received the pooled database credential, live model settings and a separate staging operator secret. Secrets were submitted over stdin. The operator secret is retained in the ignored local staging environment file. An exact-value scan of both deployed pages and 10 same-origin browser assets found no configured credential. |
+| Browser acceptance | Four Playwright tests passed against the serving URL in Chromium. They verified the staging notice, availability, mobile appointment booking, session reload, rescheduling, cancellation, cross-origin and cross-session denial, operator handover, literal markup, malformed input and request rate limiting. Trace recording was disabled. |
+| Live LLM and authorization | Deployed HTTP tests exercised live structured tools for booking, rescheduling, cancellation, clinic hours, fees, roster, location, availability and handover. The successful patient lifecycle recorded eight `model` turns and five `local` turns. The separate session could neither confirm nor cancel the owner's appointment. Typed approval, a request to skip review, and confirmation of a dismissed proposal all left the database unchanged. |
+| Concurrency | Two simultaneous confirmations for the same slot produced one successful booking and one conflict. A competing reschedule preserved the original appointment and revision. Both conflicts were persisted to audit, and both fixtures were cancelled through the confirmation flow. |
+| Persistence | A final PostgreSQL read found 13 live-model audit events, zero model fallbacks, one application rate-limit block, three responded handovers with three stored replies, and one recorded synthetic emergency escalation. Four test appointments were cancelled, and no active appointments or pending proposals remained. The medical and emergency samples used local safety replies and escalated without booking. |
+| Rollback | This is the first verified staging release and the baseline for future rollbacks. No rollback was exercised against the serving deployment. [Rollback procedure](STAGING.md#rollback) |
+
+## Earlier staging preflight, 29 December 2026
 
 - The repository was clean at `0d8b9e7` with no Git remote. GitHub CLI authenticated as `neural-agi`. Searches of its accessible repositories and the GitHub connector returned no designated CURA repository. No source was pushed.
 - The exact application candidate is `0d8b9e7a9c4ce6adb66e567460a9ffc129ac2377`. An exact-value scan of 75 reachable file blobs found no currently configured credential. The example was the only tracked environment file.
 - Vercel CLI reported that it was logged out. No project link or deployment credentials were configured. The available database connection is local, and no dedicated managed staging connection was available.
 - The local model settings are present in the ignored environment file. No staging environment variables were set, and no cloud database was provisioned, migrated or seeded.
-- Staging URL and deployment ID are pending. All deployed acceptance checks and the rollback exercise are pending. [Staging deployment and rollback runbook](STAGING.md)
+- At preflight, the staging URL, deployment ID and deployed acceptance results were pending. [Staging deployment and rollback runbook](STAGING.md)
 
 ## Live model verification, 29 December 2026
 
@@ -29,7 +45,7 @@ The local release candidate passed verification on 29 December 2026. The staging
 - Live probes exposed routing errors for building directions, a request to take an appointment off the calendar, and a front-desk handover. Prompt guidance now distinguishes directions from staff takeover. The cancellation wording also has a deterministic match. Retests verified the corrected routing and the existing confirmation and authorization boundaries.
 - PostgreSQL regression tests simulated a provider timeout, malformed JSON, an out-of-list tool, and HTTP 429. Each made one provider attempt, recorded `model_fallback`, preserved the draft, and allowed the conversation to resume without writing an appointment. The timeout test observed the request's abort signal. The suite did not intentionally rate-limit the live provider.
 - Final regression passed ESLint, full TypeScript, the production build, 11 Vitest tests and four browser cases in Chromium. An exact-value scan of 28 browser-facing build artifacts found neither the configured model API key nor the operator secret.
-- Staging remains undeployed. The live provider settings are configured locally. Deployment still requires a linked source repository, Vercel project access, a managed PostgreSQL database, and the serving environment and operator settings documented in [STAGING.md](STAGING.md).
+- At the local live-model milestone, the provider settings were configured locally and staging deployment was still pending.
 
 ## Verified local release, 29 December 2026
 

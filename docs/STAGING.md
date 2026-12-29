@@ -1,6 +1,6 @@
 # Staging deployment and acceptance
 
-Use a dedicated Vercel project and managed PostgreSQL database for synthetic test data. Current deployment status is recorded in [PROGRESS.md](PROGRESS.md).
+The verified synthetic staging deployment serves at [cura-staging-nine.vercel.app](https://cura-staging-nine.vercel.app). It runs in Vercel project `neural-agis-projects/cura-staging` with a dedicated Neon database. See the deployment ID, source SHA and acceptance evidence in [PROGRESS.md](PROGRESS.md#verified-staging-deployment-29-december-2026).
 
 ## Access required
 
@@ -48,6 +48,8 @@ Run the browser suite against the canonical staging URL with `PLAYWRIGHT_BASE_UR
 Record the canonical URL, immutable deployment URL or ID, source commit, database migration count, and the result of each acceptance check in [PROGRESS.md](PROGRESS.md). Record the previous verified deployment ID when one exists.
 
 ## Rollback
+
+The first verified deployment is `dpl_JATB7C36xgYSmAyNr61jM7FVvCMe` at source commit `0d8b9e7`. Use it as the known-good reference for the next release.
 
 1. Confirm the Vercel team, dedicated staging project, and serving domain. Identify the last verified deployment and check that its application version can run against the current staging schema. Record the failed and replacement deployment IDs.
 2. For a staging domain served by the dedicated project's Production environment, use **Instant Rollback** to reassign the domain to the previously verified deployment. The CLI command is `vercel rollback <previous-deployment-id-or-url> --scope <team>` from the linked project. For a separately assigned staging alias, reassign the alias to the previous deployment. On a first release with no previous verified deployment, pause the dedicated project's Production traffic if the candidate needs to be taken offline. [Vercel rollback](https://vercel.com/docs/cli/rollback), [domain aliases](https://vercel.com/docs/cli/alias), [project pause](https://vercel.com/docs/cli/project#pause)
