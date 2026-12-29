@@ -1,3 +1,3 @@
 # CURA progress
 
-Foundation scaffold, migration, fixtures and test runners initialized. Compose configuration and fixture smoke checks passed. npm installation and database verification are blocked in this sandbox.
+Booking and ownership services implemented with transactional confirmation and database slot enforcement. Local validation passed. PostgreSQL integration coverage awaits a running database.
