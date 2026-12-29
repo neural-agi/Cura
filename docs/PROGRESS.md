@@ -1,3 +1,3 @@
 # CURA progress
 
-Booking and ownership services implemented with transactional confirmation and database slot enforcement. Local validation passed. PostgreSQL integration coverage awaits a running database.
+Structured model routing, deterministic fallback, FAQ and persisted handover implemented. Offline tool and unit checks passed. Live-model verification awaits provider configuration.
