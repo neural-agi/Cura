@@ -70,7 +70,7 @@ export function deterministicAction(text: string, draft?: { action: z.infer<type
   const named = text.match(/\b(?:my name is|patient name is|name:)\s+([\p{L}\p{M} .'-]+?)(?=\s+(?:phone|with|for|on|at)\b|[,;\n]|$)/iu)?.[1];
   const patientName = nameInput.safeParse(named ?? (nextField === "patientName" && !doctorId ? text : undefined)).data;
   const explicit = /\b(reschedule|move my|change my appointment)\b/i.test(text) ? "reschedule"
-    : /\b(cancel|cancellation)\b/i.test(text) ? "cancel"
+    : /\b(?:cancel|cancellation|call off\b[^.!?\n]*\b(?:appointment|visit)|(?:appointment|visit) off the calendar)\b/i.test(text) ? "cancel"
     : /\b(look up|find my appointment|appointment status)\b/i.test(text) ? "lookup"
     : /\b(book|schedule|make an appointment)\b/i.test(text) ? "book" : undefined;
 

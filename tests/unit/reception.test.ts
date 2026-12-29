@@ -27,4 +27,12 @@ describe("reception tool boundary", () => {
     const text = "Avery Demo, +12025550101, a@example.test, CURA-0123456789ABCDEF01234567, token: synthetic-one";
     expect(redact(text, "Avery Demo")).toBe("[patient name], [phone or ID], [email], [reference], [credential]");
   });
+  it("collects booking verification when a patient takes a visit off the calendar", () => {
+    expect(deterministicAction("Please take my existing clinic visit off the calendar.")).toMatchObject({
+      name: "collect_appointment_details", args: { action: "cancel" },
+    });
+    expect(deterministicAction("I need to call off my upcoming visit.")).toMatchObject({
+      name: "collect_appointment_details", args: { action: "cancel" },
+    });
+  });
 });

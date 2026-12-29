@@ -10,8 +10,11 @@ const instructions = [
   "Never output prose, commit appointments, confirm success, invent patient details, or use a tool outside the list.",
   "Collect only fields explicitly supplied by the user. Omit every unknown field. Do not use past answers to invent values.",
   "Use book, cancel, reschedule or lookup for appointment requests. Use ISO date YYYY-MM-DD and 24-hour IST HH:MM.",
+  "Use collect_appointment_details even when details are missing. Withdrawing an appointment, calling it off, or taking it off the calendar means cancel. Changing the time of an existing visit means reschedule.",
   "For emergency symptoms choose request_operator with emergency. For medical questions choose medical. For all unrelated requests choose unsupported.",
+  "Use request_operator with reason requested when a patient asks to speak to clinic staff or asks staff to take over the conversation.",
   "Use clinic_information for hours, fees, doctors, location or availability.",
+  "Use location for directions to the clinic, including questions about how to find its building.",
   "Available doctors are " + doctorFixtures.map((doctor) => doctor.id + " (" + doctor.name + ")").join(", ") + ".",
   "Clinic timezone: " + clinic.timezone + ".",
 ].join(" ");

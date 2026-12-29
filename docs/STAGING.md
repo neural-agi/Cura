@@ -22,6 +22,12 @@ Store credentials in Vercel or the authorized local secret store. Share access t
 5. Deploy the project. Open the canonical URL to check that reception connects and displays the staging notice. Record the verified URL in [PROGRESS.md](PROGRESS.md).
 6. Run the live model check with `npm run check:model`. Run Playwright with the deployed origin and operator access secret in the test environment. Review the deployed criteria below and record results.
 
+## Verify the deployed model path
+
+After the provider smoke check, ask “What do you charge per visit?” and “Could you tell me how to find the building?” in the staging chat. Check the replies against the fictional fee and location data, then verify `agent.clinic_information` events with outcome `model` in the operator audit log. The `local` outcome records a response routed directly by the application. The `model_fallback` outcome records an attempted provider call that fell back to local routing.
+
+For appointments, verify that a model-routed request can create a proposal and that the corresponding appointment event is committed only after the patient confirms in the same session. Use the PostgreSQL suite to exercise timeout, invalid provider responses, and HTTP 429 with simulated provider responses.
+
 ## Acceptance evidence to collect
 
 | Scenario | Expected observable behavior |
