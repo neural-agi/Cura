@@ -10,6 +10,15 @@ The local release candidate passed verification on 29 December 2026. The staging
 | M3 · Patient chat | Responsive reception chat, persistent timeline, pending actions, appointment cards and synthetic examples. | Chromium verified the staging notice, mobile booking workflow, reload, reschedule and cancellation. |
 | M4 · Auditability | Secret-gated operator access, support replies, scoped logs, bounded requests, redaction and request validation. | Browser and PostgreSQL checks verified handover, operator logs, separate-session denial, escaped markup, malformed input and the rate limit. |
 | M5 · Release | GitHub Actions checks, staging instructions and acceptance scenarios. | ESLint, full TypeScript, the production build, 11 Vitest tests and all four Playwright tests passed locally. Staging deployment and acceptance remain outstanding. |
+| M6 · Staging deployment | Preflight and rollback procedure prepared for verified application commit `0d8b9e7`. | Blocked on the designated private repository, Vercel authentication and access to a dedicated managed PostgreSQL database. No deployment or deployed acceptance run. |
+
+## Staging deployment preflight, 29 December 2026
+
+- The repository was clean at `0d8b9e7` with no Git remote. GitHub CLI authenticated as `neural-agi`. Searches of its accessible repositories and the GitHub connector returned no designated CURA repository. No source was pushed.
+- The exact application candidate is `0d8b9e7a9c4ce6adb66e567460a9ffc129ac2377`. An exact-value scan of 75 reachable file blobs found no currently configured credential. The example was the only tracked environment file.
+- Vercel CLI reported that it was logged out. No project link or deployment credentials were configured. The available database connection is local, and no dedicated managed staging connection was available.
+- The local model settings are present in the ignored environment file. No staging environment variables were set, and no cloud database was provisioned, migrated or seeded.
+- Staging URL and deployment ID are pending. All deployed acceptance checks and the rollback exercise are pending. [Staging deployment and rollback runbook](STAGING.md)
 
 ## Live model verification, 29 December 2026
 

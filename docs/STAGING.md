@@ -15,6 +15,8 @@ Store credentials in Vercel or the authorized local secret store. Share access t
 
 ## Provision and deploy
 
+Confirm that the designated GitHub repository is private and that the publishing account has write access. Inspect the target branch before pushing. Publish the verified application commit as a fast-forward to the designated branch and compare the resulting remote SHA with the release SHA.
+
 1. Import the CURA repository into a Vercel project dedicated to Foretyx staging. Choose a stable HTTPS origin for testers. A custom staging domain or the dedicated project's production domain keeps the origin fixed across builds. Set deployment access so the designated testers can open that URL. [Vercel environments](https://vercel.com/docs/deployments/environments)
 2. Provision a PostgreSQL instance for this project. Use the provider's pooled TLS URL for the runtime `DATABASE_URL`. Put the migration connection URL with schema-change permissions in a separate, trusted shell session. [Vercel Marketplace storage](https://vercel.com/docs/marketplace-storage)
 3. Configure `APP_ORIGIN` to exactly match the canonical HTTPS origin, with no trailing slash. Set `DATABASE_URL`, `ENABLE_TEST_OPERATOR=true`, a separate random `OPERATOR_SECRET`, and `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in the staging project's serving environment. Keep provider and database secrets out of client variables and Git. [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
@@ -40,6 +42,17 @@ For appointments, verify that a model-routed request can create a proposal and t
 | Human handover | A request appears in the test operator view. The response appears only in the right patient chat. Medical and emergency requests receive appropriate routing language. |
 | Restricted logging | The operator can view recent conversations, bookings and audit events. The same endpoints reject requests without the separate secret. Audit records exclude credentials and raw user messages. |
 | Input and request handling | Invalid JSON and tool arguments fail safely. Chat renders user content as text. Repeated requests reach the configured rate cap. Model prose cannot create a confirmation card. |
+
+Run the browser suite against the canonical staging URL with `PLAYWRIGHT_BASE_URL` and the staging `PLAYWRIGHT_OPERATOR_SECRET` available in the test process. Use `npm run test:e2e -- --trace off` so the handover check executes without recording authentication headers in a trace. For a protected Vercel deployment, give the runner its project-scoped automation secret through the secret store and use the `x-vercel-protection-bypass` header on requests to that deployment. [Vercel automation access](https://vercel.com/docs/deployment-protection/automated-agent-access)
+
+Record the canonical URL, immutable deployment URL or ID, source commit, database migration count, and the result of each acceptance check in [PROGRESS.md](PROGRESS.md). Record the previous verified deployment ID when one exists.
+
+## Rollback
+
+1. Confirm the Vercel team, dedicated staging project, and serving domain. Identify the last verified deployment and check that its application version can run against the current staging schema. Record the failed and replacement deployment IDs.
+2. For a staging domain served by the dedicated project's Production environment, use **Instant Rollback** to reassign the domain to the previously verified deployment. The CLI command is `vercel rollback <previous-deployment-id-or-url> --scope <team>` from the linked project. For a separately assigned staging alias, reassign the alias to the previous deployment. On a first release with no previous verified deployment, pause the dedicated project's Production traffic if the candidate needs to be taken offline. [Vercel rollback](https://vercel.com/docs/cli/rollback), [domain aliases](https://vercel.com/docs/cli/alias), [project pause](https://vercel.com/docs/cli/project#pause)
+3. Treat PostgreSQL recovery as a separate operation. Retain the staging data and migration history during application rollback. If compatibility fails, use a forward correction or restore an approved snapshot into a separate database and verify it before changing the runtime connection.
+4. Recheck the canonical URL, session creation, an FAQ, an appointment lookup for a synthetic fixture, and authorized operator logs. Record the verification and restored commit in [PROGRESS.md](PROGRESS.md).
 
 ## Testing boundaries
 
