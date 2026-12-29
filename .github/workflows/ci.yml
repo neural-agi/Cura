@@ -1,0 +1,46 @@
+name: Verify CURA
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: cura
+          POSTGRES_USER: cura
+          POSTGRES_PASSWORD: cura_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cura -d cura"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://cura:cura_ci_only@localhost:5432/cura
+      TEST_DATABASE_URL: postgres://cura:cura_ci_only@localhost:5432/cura
+      APP_ORIGIN: http://localhost:3000
+      ENABLE_TEST_OPERATOR: "true"
+      OPERATOR_SECRET: "ci-only-operator-secret-never-use-in-staging"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run db:migrate && npm run db:seed
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
