@@ -47,4 +47,4 @@ CREATE TABLE audit_events (
   event text NOT NULL, outcome text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
 );
 --> statement-breakpoint
-CREATE TABLE rate_limits (key text PRIMARY KEY, window integer NOT NULL, hits integer NOT NULL);
+CREATE TABLE rate_limits (key text PRIMARY KEY, "window" integer NOT NULL, hits integer NOT NULL);

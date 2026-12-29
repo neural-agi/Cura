@@ -68,8 +68,8 @@ export async function rateLimit(key: string, max: number, sessionId?: string) {
   const [result] = await db.insert(rateLimits).values({ key, window, hits: 1 }).onConflictDoUpdate({
     target: rateLimits.key,
     set: {
-      window: sql`greatest(${rateLimits.window}, excluded.window)`,
-      hits: sql`case when ${rateLimits.window} < excluded.window then 1 else least(${rateLimits.hits} + 1, ${max + 2}) end`,
+      window: sql`greatest(${rateLimits.window}, excluded."window")`,
+      hits: sql`case when ${rateLimits.window} < excluded."window" then 1 else least(${rateLimits.hits} + 1, ${max + 2}) end`,
     },
   }).returning({ hits: rateLimits.hits });
   if (result.hits > max) {
