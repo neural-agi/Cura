@@ -40,7 +40,10 @@ async function clinicInformation(tx: Transaction, args: Extract<ReceptionAction,
   if (topic === "fees") return { body: chosen.map((doctor) => doctor.name + " · ₹" + doctor.fee).join("\n") || "Doctor not found." };
   if (!doctorId || !date) return { body: "Ask for availability with a doctor and a date, such as “Availability for Dr. Amara Vale on YYYY-MM-DD”." };
   const slots = await availableSlots(tx, doctorId, date);
-  return { body: slots.length ? "Available on " + date + " (IST)\n" + slots.join(" · ") : "There are no available slots for that doctor and date." };
+  return {
+    body: slots.length ? "Available on " + date + " (IST)\n" + slots.join(" · ") : "There are no available slots for that doctor and date.",
+    metadata: { availability: { doctorId, date, slots } },
+  };
 }
 
 const escalationMessages: Record<Reason, string> = {
@@ -55,7 +58,7 @@ async function handover(tx: Transaction, sessionId: string, reason: Reason): Pro
   if (reason === "emergency") {
     await tx.update(supportRequests).set({ reason }).where(and(eq(supportRequests.sessionId, sessionId), eq(supportRequests.status, "open")));
   }
-  return { body: escalationMessages[reason] };
+  return { body: escalationMessages[reason], metadata: { handover: "requested" } };
 }
 
 async function collect(tx: Transaction, session: typeof sessions.$inferSelect, args: Extract<ReceptionAction, { name: "collect_appointment_details" }>["args"]): Promise<Reply> {

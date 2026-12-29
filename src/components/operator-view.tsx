@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "./ui/button";
+import { Timeline, TimelineContent, TimelineDate, TimelineHeader, TimelineIndicator, TimelineItem, TimelineSeparator, TimelineTitle } from "./ui/timeline";
 
 type SupportRequest = { id: string; sessionId: string; status: "open" | "responded"; reason: string; createdAt: string };
 type Overview = {
@@ -64,7 +65,7 @@ export function OperatorView() {
       void run(async () => setOverview(await call<Overview>(secret)));
     }}>
       <label htmlFor="operator-secret">Operator access secret</label>
-      <div className="composer">
+      <div className="operator-secret-form">
         <input id="operator-secret" type="password" autoComplete="off" maxLength={249} value={secret} onChange={(event) => setSecret(event.target.value)} required />
         <Button type="submit" disabled={busy}>Open operator tools</Button>
       </div>
@@ -110,9 +111,16 @@ export function OperatorView() {
       </details>
       <details className="operator-section">
         <summary>Audit log</summary>
-        <ul>{overview.auditLog.map((event) => <li key={event.id}>
-          {dateTime.format(new Date(event.createdAt))} IST · {event.event} · {event.outcome}
-        </li>)}</ul>
+        {overview.auditLog.length === 0 && <p>No audit events yet.</p>}
+        <Timeline>{overview.auditLog.map((event) => <TimelineItem key={event.id}>
+          <TimelineHeader>
+            <TimelineTitle>{event.event}</TimelineTitle>
+            <TimelineDate dateTime={event.createdAt}>{dateTime.format(new Date(event.createdAt))} IST</TimelineDate>
+          </TimelineHeader>
+          <TimelineIndicator />
+          <TimelineSeparator />
+          <TimelineContent>{event.outcome}</TimelineContent>
+        </TimelineItem>)}</Timeline>
       </details>
     </>}
     {feedback && <p className="my-2" role="status">{feedback}</p>}

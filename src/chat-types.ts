@@ -20,4 +20,6 @@ export type ChatMetadata = {
     time: string;
   };
   booking?: BookingCard;
+  availability?: { doctorId: string; date: string; slots: string[] };
+  handover?: "requested";
 };
