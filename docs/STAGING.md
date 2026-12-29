@@ -2,6 +2,17 @@
 
 Use a dedicated Vercel project and managed PostgreSQL database for synthetic test data. Current deployment status is recorded in [PROGRESS.md](PROGRESS.md).
 
+## Access required
+
+| System | Access or values needed |
+| --- | --- |
+| GitHub and Vercel | The repository URL and permission to push the release branch. A Foretyx Vercel team member must be able to import or link the repository, deploy the staging project, manage environment variables in its serving environment, and grant reviewers access. For an automated CLI deployment, use a Vercel token authorized for that project and the VERCEL_ORG_ID and VERCEL_PROJECT_ID values. [Vercel access roles](https://vercel.com/docs/rbac/access-roles) and [external deployment pipelines](https://vercel.com/docs/git/external-pipelines) |
+| Managed PostgreSQL | Two TLS connection URLs for the dedicated staging database. The migration role can create the Drizzle journal, tables and indexes and seed the roster. The runtime role can connect, use the application schema and required identity sequences, and select, insert or update the tables used by the app. Set only the pooled runtime URL as DATABASE_URL in Vercel. [PostgreSQL grants](https://www.postgresql.org/docs/17/sql-grant.html) |
+| Model provider | An HTTPS OpenAI-compatible API base in LLM_BASE_URL, a tool-capable model ID in LLM_MODEL, and an authorized LLM_API_KEY. Put the key in the staging secret store or the trusted local environment used to run npm run check:model. |
+| Test operator and origin | The canonical HTTPS APP_ORIGIN and a distinct random OPERATOR_SECRET of 32–249 characters for staging. Give authorized acceptance testers that secret through the approved secret-sharing channel. |
+
+Store credentials in Vercel or the authorized local secret store. Share access through account invitations or project permissions.
+
 ## Provision and deploy
 
 1. Import the CURA repository into a Vercel project dedicated to Foretyx staging. Choose a stable HTTPS origin for testers. A custom staging domain or the dedicated project's production domain keeps the origin fixed across builds. Set deployment access so the designated testers can open that URL. [Vercel environments](https://vercel.com/docs/deployments/environments)
