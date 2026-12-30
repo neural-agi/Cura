@@ -19,7 +19,7 @@ describe("reception tool boundary", () => {
   });
   it("routes emergency requests first and extracts a supported appointment date", () => {
     expect(deterministicAction("I can't breathe, book me a visit")).toMatchObject({ args: { reason: "emergency" } });
-    expect(deterministicAction("Book Dr. Amara Vale on 2027-01-01 at 9:30 am")).toMatchObject({
+    expect(deterministicAction("Book Dr. Amara Vale on 2027-01-01 at 9:30 am", undefined, "2026-12-29")).toMatchObject({
       args: { action: "book", fields: { doctorId: "amara-vale", date: "2027-01-01", time: "09:30" } },
     });
   });

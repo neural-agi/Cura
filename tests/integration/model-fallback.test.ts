@@ -43,6 +43,28 @@ describe.skipIf(!url)("reception model failure handling (PostgreSQL)", () => {
   });
   afterAll(async () => { await connection?.client.end(); });
 
+  it("keeps the doctor and date explicitly supplied when a structured tool proposes different values", async () => {
+    vi.stubEnv("LLM_BASE_URL", "https://provider.example.test/v1");
+    vi.stubEnv("LLM_MODEL", "synthetic-test-model");
+    vi.stubEnv("LLM_API_KEY", "synthetic-test-credential");
+    const responder = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      choices: [{ message: { tool_calls: [{ function: {
+        name: "collect_appointment_details",
+        arguments: JSON.stringify({ action: "book", fields: { doctorId: "niko-sen", date: "2028-06-15", time: "11:30" } }),
+      } }] } }],
+    }));
+    vi.stubGlobal("fetch", responder);
+    const { db } = connection;
+    const { session } = await createSession(db);
+    const monday = new Date();
+    monday.setUTCDate(monday.getUTCDate() + (((8 - monday.getUTCDay()) % 7) || 7) + 21);
+    const date = monday.toISOString().slice(0, 10);
+    await handleChat(db, session, "Could I arrange a visit with Dr. Amara Vale on " + date + " at 10:30?");
+    expect(responder).toHaveBeenCalledOnce();
+    expect((await patientMessages(db, session.id)).at(-1)?.metadata?.scheduling).toMatchObject({ doctorId: "amara-vale", date, time: "10:30" });
+    expect(await db.select().from(appointments).where(eq(appointments.sessionId, session.id))).toHaveLength(0);
+  });
+
   it.each(Object.entries(faults))("keeps the draft usable after a provider %s", async (name, fault) => {
     vi.stubEnv("LLM_BASE_URL", "https://provider.example.test/v1");
     vi.stubEnv("LLM_MODEL", "synthetic-test-model");
@@ -66,7 +88,8 @@ describe.skipIf(!url)("reception model failure handling (PostgreSQL)", () => {
     }
     const fallback = (await patientMessages(db, session.id)).at(-1);
     expect(fallback?.body).toBe(prompts.time);
-    expect(fallback?.metadata).toBeNull();
+    expect(fallback?.metadata?.scheduling).toMatchObject({ date, doctorId: "amara-vale", next: "time" });
+    expect(fallback?.metadata?.proposal).toBeUndefined();
     const [lastEvent] = await db.select().from(auditEvents)
       .where(eq(auditEvents.sessionId, session.id)).orderBy(desc(auditEvents.id)).limit(1);
     expect(lastEvent).toMatchObject({ event: "agent.collect_appointment_details", outcome: "model_fallback" });

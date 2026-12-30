@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, gte, lt } from "drizzle-orm";
 import { z } from "zod";
+import { bookingDays, calendarDay } from "../appointment-date";
+import { syntheticPatients } from "../clinic";
 import type { BookingCard, ChatMetadata } from "../chat-types";
 import type { Database, DatabaseExecutor, Transaction } from "../db/client";
 import { appointments, doctors, messages, proposals, sessions } from "../db/schema";
@@ -21,7 +23,7 @@ const existingPayload = createPayload.omit({ patientName: true, phone: true }).e
 const proposalLifetime = 10 * 60_000;
 const defaultErrors = {
   invalid: "Those details were invalid. Check the doctor, date, time and synthetic details.",
-  unavailable: "That time is outside the doctor’s schedule or is no longer available.",
+  unavailable: "That time is no longer available. I can check other times with the same doctor.",
   unverified: "I couldn’t verify that appointment for this chat. Check the reference and synthetic phone you used to book.",
   expired: "This confirmation has expired or was replaced. Start the request again.",
   stale: "The appointment changed. Please start the request again.",
@@ -32,7 +34,11 @@ function failure(code: Failure) {
 }
 
 function card(booking: Appointment, doctor: Doctor): BookingCard {
-  return { doctor: doctor.name, reference: booking.reference, status: booking.status, ...clinicDateTime(booking.startsAt) };
+  const patientName = syntheticPatients.find((patient) => patient.name === booking.patientName)?.name;
+  return {
+    doctor: doctor.name, doctorId: doctor.id, reference: booking.reference, status: booking.status, ...clinicDateTime(booking.startsAt),
+    patientName, manageable: booking.status === "booked" && booking.startsAt > new Date(),
+  };
 }
 
 async function getDoctor(db: DatabaseExecutor, id: string) {
@@ -46,7 +52,7 @@ function inSchedule(doctor: Doctor, date: string, time: string, now: Date) {
   const [hours, minutes] = time.split(":").map(Number);
   const minute = hours * 60 + minutes;
   const { days, start: opens, end: closes } = doctor.availability;
-  return start > now && start.getTime() < now.getTime() + 90 * 86_400_000
+  return start > now && start.getTime() < now.getTime() + bookingDays * calendarDay
     && days.includes(day) && minute >= opens && minute + 30 <= closes && minute % 30 === 0;
 }
 
@@ -125,9 +131,14 @@ export async function prepareBooking(tx: Transaction, sessionId: string, data: u
     sessionId, action: input.data.action, payload: details.payload, expiresAt: new Date(Date.now() + proposalLifetime),
   }).returning();
   await audit(tx, "appointment.prepare", input.data.action, sessionId);
+  const patientName = "patientName" in input.data ? input.data.patientName : undefined;
   return {
     ok: true as const,
-    proposal: { id: proposal.id, action: proposal.action, doctor: details.doctor.name, date: details.payload.date, time: details.payload.time },
+    proposal: {
+      id: proposal.id, action: proposal.action, doctor: details.doctor.name, doctorId: details.doctor.id,
+      date: details.payload.date, time: details.payload.time,
+      patientName: syntheticPatients.find((patient) => patient.name === patientName)?.name,
+    },
   };
 }
 
@@ -201,7 +212,7 @@ export async function decideProposal(db: Database, sessionId: string, proposalId
     const result = await applyProposal(tx, proposal);
     await tx.update(proposals).set(result.ok ? { status: "confirmed", result: result.card } : { status: "failed" }).where(eq(proposals.id, proposal.id));
     await tx.update(sessions).set({ draft: null }).where(eq(sessions.id, sessionId));
-    const metadata: ChatMetadata | undefined = result.ok ? { booking: result.card } : undefined;
+    const metadata: ChatMetadata | undefined = result.ok ? { booking: result.card, scheduling: { reset: true } } : undefined;
     const confirmedMessage = { book: "Your appointment is booked.", cancel: "Your appointment is cancelled.", reschedule: "Your appointment is rescheduled." };
     await tx.insert(messages).values({
       sessionId, role: "assistant", body: result.ok ? confirmedMessage[proposal.action] : result.message, metadata,
