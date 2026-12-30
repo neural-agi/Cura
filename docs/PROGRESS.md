@@ -12,6 +12,24 @@ The local release candidate and the deployed [CURA staging environment](https://
 | M5 · Release | GitHub Actions checks, staging instructions and acceptance scenarios. | ESLint, full TypeScript, the production build, 11 Vitest tests and four Playwright tests passed locally. The private repository's Verify CURA workflow passed on the application release commit. |
 | M6 · Staging deployment | Private GitHub repository, dedicated Vercel staging project and Neon PostgreSQL. | Complete. The deployed browser suite, live model and appointment checks, handover and authorization checks, concurrency checks and PostgreSQL persistence checks passed. |
 | M7 · UI refinement | Responsive reception, server-backed scheduling controls, appointment feedback, mobile clinic details, and the restricted audit timeline. | Local candidate verified. M8 remains the deployment gate. |
+| M7.1 · Reception design and conversational UX | Shared booking draft, plain-language scheduling, accessible compact layout, and a clearer restricted operator view. | Local verification recorded below. The M6 deployment remains the staging baseline. |
+
+## M7.1 local verification, 29–30 December 2026
+
+The M7.1 branch starts from M7 verification commit `70adbc1`. The M7 baseline reproduced two lost-selection bugs, a repeated date prompt for “I want after 90 days,” and a document height of 873 px in a 390 × 844 viewport. M7.1 uses one draft across desktop and mobile. Reopening a sheet and crossing both directions of the breakpoint preserve the doctor, date and time. Responses for older selections no longer overwrite the active draft. New clinic messages use human-readable dates and carry ISO dates in the server data.
+
+| Check | Observed result |
+| --- | --- |
+| Static checks and preview | ESLint, full TypeScript checking and the Next.js production build exited successfully. The local preview at `http://localhost:3000` returned HTTP 200 for the reception and HTTP 201 for local session creation. |
+| Unit and PostgreSQL integration | 16 Vitest tests passed across five files. The suite verified clinic-time parsing, schedule guidance, explicit selection when model fields disagree, model fallback, appointment constraints and session isolation. |
+| Playwright and accessibility | 19 Chromium browser cases passed, including the nine existing cases and all 16 requested regression scenarios grouped into ten new cases. Automated WCAG A/AA scans passed in the exercised scheduling, mobile and operator states. The final run used the production build with a separate local operator secret. |
+| Browser reflow | Chromium measured the nine requested portrait and desktop sizes plus 844 × 390 landscape, with long messages, a long appointment label and a long transcript. The 390 × 844 capture measured an 844 px document and a composer bottom at 821 px. A tab zoom test set Chromium to an actual 200% zoom and verified reflow and composer reachability. A smaller visual viewport after focusing the editor exercised the keyboard-open layout. |
+| Live provider | The fees smoke check passed. An initial live conversation recorded a provider fallback. The subsequent local production walkthrough recorded nine model-routed turns and zero fallbacks, covering three appointment intents, five clinic information or availability calls, and one handover. PostgreSQL recorded the confirmed booking, reschedule and cancellation revisions. The run verified separate-session denial, the scoped staff reply and audit records. |
+| Motion and fonts | Chromium loaded both local fonts without third-party requests. The sheet samples verified the 250 ms entrance, 200 ms dismissal and keyboard focus restoration. Playwright covered reduced motion and verified that reloaded history stayed still. |
+| Dependencies and captures | The production dependency audit reported zero advisories. The package manifest and lockfile match M7. The design record links 15 matched before/after PNG pairs at 1440 × 900 or 390 × 844. [Design, components and screenshot index](m7.1/DESIGN.md) |
+| Failures and retests | The first browser run exposed calendar navigation past disabled Sundays and a test that could match an earlier phone prompt. The rerun also exposed an occupied synthetic slot left by an earlier run and a transient contrast drop as the scheduling action became enabled. Tests now follow the focused date and newest prompt and use available fixture slots. Enabled and disabled colors switch together, and hover feedback uses a shadow transition. The full browser rerun passed. |
+
+The browser work used Chromium on Windows. Keyboard viewport reduction was exercised in Chromium. Physical mobile operating-system keyboards, Safari, and Firefox were outside this run.
 
 ## M7 local UI refinement, 29 December 2026
 
