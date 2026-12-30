@@ -25,7 +25,7 @@ export function PromptInput({ text, setText, ready, busy, submit, input }: {
 
   return <form className="prompt-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
     <label htmlFor="message" className="sr-only">Message</label>
-    <textarea ref={fieldRef} id="message" name="message" rows={1} autoComplete="off"
+    <textarea ref={fieldRef} id="message" name="message" rows={1} autoComplete="off" enterKeyHint="send"
       placeholder="Write a message…" maxLength={500} value={text} disabled={!ready}
       onChange={(event) => setText(event.target.value)}
       onKeyDown={(event) => {

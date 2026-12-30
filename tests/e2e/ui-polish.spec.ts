@@ -35,7 +35,10 @@ test("scheduler uses returned slots and requires confirmation before issuing a c
   const weekday = new Intl.DateTimeFormat("en", { timeZone: clinic.timezone, weekday: "short" }).format(new Date());
   const daysUntilMonday = ({ Sun: 1, Mon: 7, Tue: 6, Wed: 5, Thu: 4, Fri: 3, Sat: 2 })[weekday]!;
   const date = isoDate.format(new Date(Date.now() + daysUntilMonday * 86_400_000));
-  for (let step = 0; step < daysUntilMonday; step++) await page.keyboard.press("ArrowRight");
+  const focusedDay = picker.locator("button:focus");
+  const focusedDate = () => focusedDay.evaluate((button) => button.closest("[data-day]")?.getAttribute("data-day"));
+  for (let step = 0; step < 8 && await focusedDate() !== date; step++) await page.keyboard.press("ArrowRight");
+  expect(await focusedDate()).toBe(date);
   await page.keyboard.press("Enter");
   await expect(picker).toBeHidden();
   await expect(schedule.getByRole("button", { name: /Change date/ })).toBeFocused();
@@ -82,7 +85,7 @@ test("availability for a different date cannot become an actionable slot", async
   await page.route("**/api/chat", async (route) => {
     if (route.request().method() !== "POST") return route.continue();
     const { message } = route.request().postDataJSON() as { message: string };
-    expect(message).toMatch(/^Availability for Dr\. Amara Vale on \d{4}-\d{2}-\d{2}$/);
+    expect(message).toMatch(/^Show me Dr\. Amara Vale’s available times for \w+, \d{1,2} \w+(?: \d{4})?\.$/);
     await route.fulfill({ json: {
       messages: [{
         id: 1, role: "assistant", body: "Available at 09:00", createdAt: "2026-12-29T08:30:00.000Z",

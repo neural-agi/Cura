@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { displayAppointmentDate } from "../../src/appointment-date";
 
 async function send(page: Page, message: string) {
   await page.getByRole("textbox", { name: "Message", exact: true }).fill(message);
@@ -15,8 +16,8 @@ test("a mobile patient can book, verify, reschedule and cancel through chat", as
   openDate.setUTCDate(openDate.getUTCDate() + ((8 - openDate.getUTCDay()) % 7 || 7));
   const date = openDate.toISOString().slice(0, 10);
   await send(page, "Availability for Dr. Amara Vale on " + date);
-  const availability = await page.getByText("Available on " + date, { exact: false }).innerText();
-  const [first, second] = availability.match(/\b\d{2}:(?:00|30)\b/g) ?? [];
+  await expect(page.getByText("Dr. Amara Vale is available on " + displayAppointmentDate(date) + ".", { exact: true })).toBeVisible();
+  const [first, second] = await page.getByRole("group", { name: /Times for Dr. Amara Vale/ }).getByRole("button").allTextContents();
   expect(first).toBeTruthy();
   expect(second).toBeTruthy();
 

@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { asc, desc, eq, max } from "drizzle-orm";
+import { asc, desc, eq, max, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { database } from "../db/client";
 import { appointments, auditEvents, doctors, messages, sessions, supportRequests } from "../db/schema";
@@ -35,6 +35,7 @@ export async function operatorOverview() {
     db.select({
       sessionId: appointments.sessionId, doctor: doctors.name, startsAt: appointments.startsAt,
       status: appointments.status, version: appointments.version,
+      referenceSuffix: sql<string>`right(${appointments.reference}, 6)`,
     }).from(appointments).innerJoin(doctors, eq(doctors.id, appointments.doctorId))
       .orderBy(desc(appointments.updatedAt)).limit(50),
     db.select().from(auditEvents).orderBy(desc(auditEvents.id)).limit(100),

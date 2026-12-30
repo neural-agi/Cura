@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 
 export default function OperatorPage() {
   if (!operatorEnabled()) notFound();
-  return <main className="reception operator-view">
-    <header className="site-header"><div className="identity"><span className="clinic-mark" aria-hidden="true">✳</span><div>
-      <h1>Paperfern test operator</h1><p>CURA reception by Foretyx</p>
-    </div></div></header>
+  return <main id="main-content" className="reception operator-view">
+    <header className="site-header"><div className="identity">
+      <h1>Paperfern test operator</h1><p className="product-name">CURA <span>by Foretyx</span></p>
+    </div></header>
     <StagingBanner />
     <OperatorView />
   </main>;
