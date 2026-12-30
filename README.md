@@ -1,42 +1,60 @@
 # CURA
 
-CURA is a Foretyx staging project for the fictional Paperfern Clinic. Reception can find clinic information, make and manage appointments, and hand off conversations to a test operator.
+**A clinic receptionist you can break on purpose.**
 
-**Never enter real patient information.** Use Avery Demo with `+12025550101`, River Sample with `+12025550102`, or Morgan Test with `+12025550103`. The app accepts numbers in the reserved North American `+1 NPA 555 0100–0199` range, without spaces. [NANPA’s reserved 555 numbers](https://nanpa.com/numbering/555-line-numbers)
+CURA is a Foretyx staging app for the fictional Paperfern Clinic. Ask it about the clinic, book an appointment, reschedule or cancel one, and when it gets stuck, hand the chat to a human test operator.
 
-## Local setup
+> **Never enter real patient information.** Use a synthetic patient and a phone number from the reserved 555-0100 to 555-0199 range, with no spaces:
+>
+> - Avery Demo: `+12025550101`
+> - River Sample: `+12025550102`
+> - Morgan Test: `+12025550103`
+>
+> [Reserved 555 numbers (NANPA)](https://nanpa.com/numbering/555-line-numbers)
 
-Requires Node.js 22 or later, npm and Docker Compose.
+## Get it running
 
-1. Copy `.env.example` to `.env.local`.
-2. Run `npm install` and `docker compose up -d --wait`.
-3. Run `npm run db:migrate` and `npm run db:seed`.
-4. Run `npm run dev` and open <http://localhost:3000>. Match `APP_ORIGIN` to the host and port you open.
-5. To exercise handover, set `ENABLE_TEST_OPERATOR=true` and configure a random `OPERATOR_SECRET` of 32–249 characters. Open `/operator` and use that secret to view and respond to test requests.
+You need Node.js 22+, npm, and Docker Compose.
 
-For live-model testing, set `LLM_BASE_URL` to the HTTPS base URL of an OpenAI-compatible chat completions provider, and set `LLM_MODEL` and `LLM_API_KEY` server-side. Run `npm run check:model` to verify a live structured response. Reception uses built-in routing with all three variables empty and falls back to it if a provider call fails.
+```sh
+cp .env.example .env.local
+npm install
+docker compose up -d --wait
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Open <http://localhost:3000>. If you use a different host or port, set `APP_ORIGIN` to match.
 
 ## Try a booking
 
-Ask for availability with a doctor and an ISO date, for example “Availability for Dr. Amara Vale on YYYY-MM-DD”. Choose a future slot, then say “Book Dr. Amara Vale on YYYY-MM-DD at HH:MM.” Enter a sample name and phone when prompted. Review the details and select **Confirm booking**. Save the confirmation reference. Use it with the same synthetic phone and browser session to look up, reschedule, or cancel the appointment. Reschedules and cancellations also require explicit confirmation.
+1. Ask: `Availability for Dr. Amara Vale on YYYY-MM-DD`
+2. Pick a future slot, then say: `Book Dr. Amara Vale on YYYY-MM-DD at HH:MM`
+3. Enter a sample name and phone when prompted, review the details, and select **Confirm booking**.
+4. Save the reference. With the same synthetic phone and browser session, you can look up, reschedule, or cancel the appointment. Reschedules and cancellations need explicit confirmation.
 
-Chat history and operator replies persist across reloads in the same browser. The test session lasts seven days. Appointment dates and times use IST, half-hour slots, and a 90-day scheduling horizon.
+Slots are half-hourly IST times, bookable up to 90 days ahead.
 
-## Verification
+## Hand off to a human
 
-Run the tests against a disposable database. The PostgreSQL tests and Playwright flow create and cancel synthetic appointments.
+Set `ENABLE_TEST_OPERATOR=true` and a random `OPERATOR_SECRET` of 32 to 249 characters. Open `/operator`, enter the secret, and reply to test requests. Chat and operator replies survive reloads in the same browser for seven days.
+
+## Optional: use a live model
+
+Set `LLM_BASE_URL` (an HTTPS OpenAI-compatible chat completions endpoint), `LLM_MODEL`, and `LLM_API_KEY`, all server-side. Run `npm run check:model` to confirm a structured response. With these left empty, or if a provider call fails, Reception falls back to built-in routing.
+
+## Verify
 
 ```sh
-npm run lint
-npm run typecheck
-npm run db:migrate
-npm run db:seed
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
+npm run lint && npm run typecheck && npm test && npm run build
+npx playwright install chromium && npm run test:e2e
 ```
 
-Set `TEST_DATABASE_URL` to the migrated disposable database before running Vitest to include the PostgreSQL tests. Playwright starts the production build locally by default. For a deployed app, set `PLAYWRIGHT_BASE_URL` to the staging origin and provide `PLAYWRIGHT_OPERATOR_SECRET` in the test runner to exercise operator replies.
+Point `TEST_DATABASE_URL` at a migrated, disposable database to include the PostgreSQL tests. The Playwright flow creates and cancels synthetic appointments. To test a deployed staging app, set `PLAYWRIGHT_BASE_URL`, and add `PLAYWRIGHT_OPERATOR_SECRET` to exercise operator replies.
 
-See [staging deployment and acceptance](docs/STAGING.md), [the build plan](docs/BUILD_PLAN.md), and [the verification record](docs/PROGRESS.md).
+## Go deeper
+
+- [Staging deployment and acceptance](docs/STAGING.md)
+- [Build plan](docs/BUILD_PLAN.md)
+- [Verification record](docs/PROGRESS.md)
